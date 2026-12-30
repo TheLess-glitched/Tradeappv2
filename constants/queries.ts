@@ -45,9 +45,9 @@ export function customersListQuery(businessId: string) {
 export function jobCustomerPickerQuery(businessId: string) {
   return supabase
     .from("customers")
-    .select("id, name, phone")
+    .select("id, name, phone, created_at")
     .eq("business_id", businessId)
-    .order("name", { ascending: true });
+    .order("created_at", { ascending: false });
 }
 
 export function customerByPhoneQuery(businessId: string, phone: string) {

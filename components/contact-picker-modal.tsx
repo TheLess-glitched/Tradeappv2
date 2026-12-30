@@ -281,8 +281,8 @@ const styles = StyleSheet.create({
   loader: { marginTop: 16, marginBottom: 16 },
   message: { textAlign: "center", marginTop: 32, fontSize: 14 },
   sectionTitle: {
-    fontSize: 14,
-    fontWeight: "800",
+    fontSize: 16,
+    fontWeight: "700",
     marginTop: 16,
     marginBottom: 6,
     paddingVertical: 8,
