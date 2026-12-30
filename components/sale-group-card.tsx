@@ -1,6 +1,7 @@
 import { describeSaleGroup } from "@/hooks/sale-groups";
 import { useState } from "react";
 import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import PaymentMethodTag from "./payment-method-tag";
 import { CurrencyCode, formatCurrency } from "../constants/currency";
 import { plural } from "../constants/plural";
 import { ThemeColors } from "../constants/theme";
@@ -85,6 +86,7 @@ export default function SaleGroupCard<T extends SaleGroupLine>({
             </Text>
           </View>
           <Text style={[styles.time, { color: colors.textSecondary }]}>{time}</Text>
+          <PaymentMethodTag method={group.lines[0]?.payment_method} />
           {group.lines.length === 1 && isOwner && !group.voided && onVoid ? (
             <TouchableOpacity
               style={styles.voidButton}

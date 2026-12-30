@@ -19,12 +19,15 @@ import {
 } from "react-native";
 import { showFeedback } from "../components/app-feedback";
 import CompletedJobRow from "../components/completed-job-row";
+import PaymentMethodTag from "../components/payment-method-tag";
 import SaleGroupCard from "../components/sale-group-card";
 import StatCard from "../components/stat-card";
 import { formatCurrency } from "../constants/currency";
+import { PAYMENT_METHODS } from "../constants/payment-methods";
 import { plural } from "../constants/plural";
 import { useAuth } from "../context/auth-context";
 import { useTheme } from "../context/theme-context";
+import { calculateSalesByPaymentMethod } from "../hooks/revenue-metrics";
 import { groupSaleRows } from "../hooks/sale-groups";
 import { useTodaysJobs } from "../hooks/use-todays-jobs";
 
@@ -61,6 +64,7 @@ export default function DailyCloseScreen() {
     completedJobsToday,
     salesCompletedToday,
     salesForDisplay,
+    offlineSales,
   } = useTodaysJobs();
   const [voidsExpanded, setVoidsExpanded] = useState(false);
 
@@ -79,6 +83,22 @@ export default function DailyCloseScreen() {
     (sum, record) => sum + (record.line_total ?? 0),
     offlineSalesRevenue,
   );
+  const paymentMethodTotals = calculateSalesByPaymentMethod(
+    isWorker ? myCompletedSales : salesCompletedToday,
+    offlineSales,
+  );
+  const paymentMethodRows = [
+    ...PAYMENT_METHODS.map(({ value, label }) => ({
+      key: value,
+      label,
+      amount: paymentMethodTotals[value],
+    })),
+    {
+      key: "not-recorded",
+      label: "Not recorded",
+      amount: paymentMethodTotals.notRecorded,
+    },
+  ].filter((row) => row.amount > 0);
   const dailySaleGroups = groupSaleRows(salesForDisplay).filter(
     (group) =>
       !group.voided &&
@@ -401,6 +421,9 @@ export default function DailyCloseScreen() {
                             <Text style={[styles.voidedDetail, { color: colors.textSecondary }]}>
                               {formatCurrency(record.line_total ?? 0, currency)} · Voided {voidedTime}
                             </Text>
+                            {isSale ? (
+                              <PaymentMethodTag method={record.payment_method} />
+                            ) : null}
                             <Text style={[styles.voidedReason, { color: colors.textMuted }]}>
                               {record.void_reason || "No reason recorded"}
                             </Text>
@@ -413,6 +436,29 @@ export default function DailyCloseScreen() {
               ) : null}
             </View>
           </View>
+
+          {paymentMethodRows.length > 0 ? (
+            <View
+              style={[
+                styles.paymentBreakdown,
+                { backgroundColor: colors.surface, borderColor: colors.border },
+              ]}
+            >
+              <Text style={[styles.paymentBreakdownTitle, { color: colors.text }]}>
+                Sales by payment method
+              </Text>
+              {paymentMethodRows.map((row) => (
+                <View key={row.key} style={styles.paymentBreakdownRow}>
+                  <Text style={[styles.paymentBreakdownLabel, { color: colors.textSecondary }]}>
+                    {row.label}
+                  </Text>
+                  <Text style={[styles.paymentBreakdownAmount, { color: colors.text }]}>
+                    {formatCurrency(row.amount, currency)}
+                  </Text>
+                </View>
+              ))}
+            </View>
+          ) : null}
 
           {isOwner ? (
             <>
@@ -593,6 +639,17 @@ const styles = StyleSheet.create({
   },
   loadingText: { fontSize: 14 },
   revenueSection: { marginBottom: 24 },
+  paymentBreakdown: {
+    borderWidth: 1,
+    borderRadius: 10,
+    padding: 14,
+    marginBottom: 20,
+    gap: 10,
+  },
+  paymentBreakdownTitle: { fontSize: 14, fontWeight: "700" },
+  paymentBreakdownRow: { flexDirection: "row", justifyContent: "space-between", gap: 12 },
+  paymentBreakdownLabel: { fontSize: 13 },
+  paymentBreakdownAmount: { fontSize: 13, fontWeight: "600" },
   sectionEyebrow: { fontSize: 13, fontWeight: "600" },
   revenueValue: { fontSize: 32, fontWeight: "800", marginTop: 3, marginBottom: 10 },
   revenueLines: { gap: 4 },

@@ -170,7 +170,7 @@ export function useRevenueHistory(year: number, month: number) {
           while (true) {
             const { data, error } = await supabase
               .from("jobs")
-              .select("id, customer_name, service, record_type, line_total, quantity, unit_price, unit_cost, price, status, created_at, completed_at, created_by, created_by_name, sale_group_id, voided_at, void_reason")
+              .select("id, customer_name, service, record_type, line_total, quantity, unit_price, unit_cost, price, payment_method, status, created_at, completed_at, created_by, created_by_name, sale_group_id, voided_at, void_reason")
               .eq("business_id", businessId)
               .is("voided_at", null)
               .gte("completed_at", start)

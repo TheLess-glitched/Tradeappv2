@@ -13,6 +13,7 @@ import { showFeedback, showToast } from "../../components/app-feedback";
 import SaleGroupCard from "../../components/sale-group-card";
 import VoidRecordDialog from "../../components/void-record-dialog";
 import { plural } from "../../constants/plural";
+import { salesListPageQuery } from "../../constants/queries";
 import { supabase } from "../../constants/supabase";
 import { useAuth } from "../../context/auth-context";
 import { useTheme } from "../../context/theme-context";
@@ -32,6 +33,7 @@ type Sale = {
   created_by: string | null;
   created_by_name: string | null;
   sale_group_id: string | null;
+  payment_method: "cash" | "transfer" | "pos" | null;
   voided_at: string | null;
   void_reason: string | null;
 };
@@ -58,14 +60,7 @@ export default function SalesScreen() {
     const allSales: Sale[] = [];
     let offset = 0;
     while (true) {
-      const { data, error } = await supabase
-        .from("jobs")
-        .select("id, service, quantity, unit_price, unit_cost, price, line_total, catalogue_item_id, date, time, created_at, created_by, created_by_name, sale_group_id, voided_at, void_reason")
-        .eq("business_id", businessId)
-        .eq("record_type", "sale")
-        .order("created_at", { ascending: false })
-        .order("id", { ascending: false })
-        .range(offset, offset + pageSize - 1);
+      const { data, error } = await salesListPageQuery(businessId, offset, pageSize);
 
       if (error) {
         showFeedback("Error", error.message);

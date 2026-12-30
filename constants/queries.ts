@@ -87,3 +87,32 @@ export function jobsListQuery(businessId: string | null) {
     .eq("record_type", "job")
     .order("created_at", { ascending: false });
 }
+
+export function salesListPageQuery(
+  businessId: string | null,
+  offset: number,
+  pageSize: number,
+) {
+  return supabase
+    .from("jobs")
+    .select("id, service, quantity, unit_price, unit_cost, price, line_total, catalogue_item_id, date, time, created_at, created_by, created_by_name, sale_group_id, payment_method, voided_at, void_reason")
+    .eq("business_id", businessId)
+    .eq("record_type", "sale")
+    .order("created_at", { ascending: false })
+    .order("id", { ascending: false })
+    .range(offset, offset + pageSize - 1);
+}
+
+export function homeActivityPageQuery(
+  businessId: string | null,
+  offset: number,
+  pageSize: number,
+) {
+  return supabase
+    .from("jobs")
+    .select("id, customer_name, service, record_type, status, time, line_total, quantity, unit_price, payment_method, created_at, created_by, created_by_name, sale_group_id, voided_at, void_reason")
+    .eq("business_id", businessId)
+    .order("created_at", { ascending: false })
+    .order("id", { ascending: false })
+    .range(offset, offset + pageSize - 1);
+}

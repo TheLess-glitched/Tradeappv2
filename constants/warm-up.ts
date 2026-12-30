@@ -2,9 +2,11 @@ import {
   catalogueListQuery,
   customersListQuery,
   firstRecordQuery,
+  homeActivityPageQuery,
   jobCataloguePickerQuery,
   jobCustomerPickerQuery,
   jobsListQuery,
+  salesListPageQuery,
   trackedCatalogueListQuery,
 } from "./queries";
 import { supabase } from "./supabase";
@@ -15,6 +17,23 @@ async function quietly(task: () => PromiseLike<unknown>): Promise<void> {
     await task();
   } catch {
     // best effort: a failed warm-up must never bother the person
+  }
+}
+
+async function warmPages(
+  loadPage: (offset: number, pageSize: number) => PromiseLike<{
+    data: unknown[] | null;
+    error: unknown;
+  }>,
+): Promise<void> {
+  const pageSize = 500;
+  for (let offset = 0; ; offset += pageSize) {
+    try {
+      const { data, error } = await loadPage(offset, pageSize);
+      if (error || (data?.length ?? 0) < pageSize) return;
+    } catch {
+      return;
+    }
   }
 }
 
@@ -30,6 +49,12 @@ export async function warmSellingData(
   await quietly(() => jobCustomerPickerQuery(businessId));
   await quietly(() => jobCataloguePickerQuery(businessId));
   await quietly(() => jobsListQuery(businessId));
+  await warmPages((offset, pageSize) =>
+    salesListPageQuery(businessId, offset, pageSize),
+  );
+  await warmPages((offset, pageSize) =>
+    homeActivityPageQuery(businessId, offset, pageSize),
+  );
   await quietly(() => fetchTodayRecords(businessId));
 
   // Team: same RPC and no arguments, exactly as app/team.tsx calls it.

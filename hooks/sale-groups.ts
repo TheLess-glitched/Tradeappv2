@@ -1,3 +1,5 @@
+import type { PaymentMethod } from "../constants/payment-methods";
+
 export type SaleGroupLine = {
   id: number | string;
   service: string;
@@ -5,6 +7,7 @@ export type SaleGroupLine = {
   unit_price: number | null;
   price?: number | null;
   unit_cost?: number | null;
+  payment_method?: PaymentMethod | null;
   line_total: number | null;
   created_at: string;
   created_by?: string | null;

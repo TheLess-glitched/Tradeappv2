@@ -10,6 +10,7 @@ import {
   View,
 } from "react-native";
 import CompletedJobRow from "../components/completed-job-row";
+import PaymentMethodTag from "../components/payment-method-tag";
 import SaleGroupCard from "../components/sale-group-card";
 import { formatCurrency } from "../constants/currency";
 import { plural } from "../constants/plural";
@@ -400,15 +401,24 @@ export default function HistoryScreen() {
                                   <Text style={[styles.saleTitle, { color: colors.text }]}>
                                     {sale.customer_name || sale.service}
                                   </Text>
-                                  <Text
-                                    style={[styles.saleSubtitle, { color: colors.textMuted }]}
-                                  >
-                                    {sale.service} ·{" "}
-                                    {new Date(sale.created_at).toLocaleTimeString([], {
-                                      hour: "numeric",
-                                      minute: "2-digit",
-                                    })}
-                                  </Text>
+                                  <View style={styles.saleMetaRow}>
+                                    <Text
+                                      numberOfLines={1}
+                                      ellipsizeMode="tail"
+                                      style={[
+                                        styles.saleSubtitle,
+                                        styles.saleMetaText,
+                                        { color: colors.textMuted },
+                                      ]}
+                                    >
+                                      {sale.service} ·{" "}
+                                      {new Date(sale.created_at).toLocaleTimeString([], {
+                                        hour: "numeric",
+                                        minute: "2-digit",
+                                      })}
+                                    </Text>
+                                    <PaymentMethodTag method={sale.payment_method} />
+                                  </View>
                                   <Text
                                     style={[
                                       styles.saleSubtitle,
@@ -544,6 +554,8 @@ const styles = StyleSheet.create({
     marginBottom: 10,
   },
   saleMain: { flex: 1, minWidth: 0 },
+  saleMetaRow: { flexDirection: "row", alignItems: "center", gap: 6 },
+  saleMetaText: { flex: 1, minWidth: 0 },
   saleTitle: { fontSize: 14, fontWeight: "700" },
   saleSubtitle: { fontSize: 12, marginTop: 3 },
   saleAmount: { fontSize: 14, fontWeight: "700" },

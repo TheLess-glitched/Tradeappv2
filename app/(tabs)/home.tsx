@@ -30,10 +30,12 @@ import {
   View,
 } from "react-native";
 import { showFeedback, showToast } from "../../components/app-feedback";
+import PaymentMethodTag from "../../components/payment-method-tag";
 import StatCard from "../../components/stat-card";
 import { formatCurrency } from "../../constants/currency";
 import { OutboxItem, subscribeOutbox } from "../../constants/outbox";
 import { plural } from "../../constants/plural";
+import { homeActivityPageQuery } from "../../constants/queries";
 import { supabase } from "../../constants/supabase";
 import { getStatusStyle } from "../../constants/theme";
 import { useAuth } from "../../context/auth-context";
@@ -62,6 +64,7 @@ type Job = {
   line_total: number | null;
   quantity: number;
   unit_price: number | null;
+  payment_method?: "cash" | "transfer" | "pos" | null;
   created_at: string;
   created_by: string | null;
   created_by_name: string | null;
@@ -233,13 +236,11 @@ export default function CommandCenter() {
       const allRows: Job[] = [];
       let offset = 0;
       while (true) {
-        const { data, error } = await supabase
-          .from("jobs")
-          .select("id, customer_name, service, record_type, status, time, line_total, quantity, unit_price, created_at, created_by, created_by_name, sale_group_id, voided_at, void_reason")
-          .eq("business_id", businessId)
-          .order("created_at", { ascending: false })
-          .order("id", { ascending: false })
-          .range(offset, offset + pageSize - 1);
+        const { data, error } = await homeActivityPageQuery(
+          businessId,
+          offset,
+          pageSize,
+        );
 
         if (error) throw error;
         allRows.push(...(data ?? []));
@@ -954,6 +955,9 @@ const openJobsSubtitle =
                     <Text style={[styles.jobTime, { color: colors.textSecondary }]}>
                       {time}
                     </Text>
+                    {activity.record_type === "sale" ? (
+                      <PaymentMethodTag method={group?.lines[0]?.payment_method} />
+                    ) : null}
                   </View>
                 </TouchableOpacity>
               );
