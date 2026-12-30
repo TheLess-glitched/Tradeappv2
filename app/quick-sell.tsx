@@ -17,9 +17,11 @@ import {
   View,
 } from "react-native";
 import { showDialog, showToast } from "../components/app-feedback";
+import PaymentMethodPicker from "../components/payment-method-picker";
 import SellModal, { SellModalItem } from "../components/sell-modal";
 import { CURRENCIES, formatCurrency } from "../constants/currency";
 import { friendlyError, isNetworkError } from "../constants/network-error";
+import { DEFAULT_PAYMENT_METHOD, type PaymentMethod } from "../constants/payment-methods";
 import { plural } from "../constants/plural";
 import { trackedCatalogueListQuery } from "../constants/queries";
 import {
@@ -217,6 +219,7 @@ export default function QuickSellScreen() {
   const [sellModalVisible, setSellModalVisible] = useState(false);
   const [reviewVisible, setReviewVisible] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>(DEFAULT_PAYMENT_METHOD);
   const submittingRef = useRef(false);
   const [quantityEditId, setQuantityEditId] = useState<string | null>(null);
   const [quantityDraft, setQuantityDraft] = useState("");
@@ -563,7 +566,7 @@ export default function QuickSellScreen() {
       quantity: line.qty,
       unit_price: unitPrice,
     }));
-    const fingerprint = JSON.stringify([businessId, user.id, saleLines]);
+    const fingerprint = JSON.stringify([businessId, user.id, saleLines, paymentMethod]);
     if (!saleIdRef.current || saleIdRef.current.fingerprint !== fingerprint) {
       saleIdRef.current = {
         fingerprint,
@@ -585,6 +588,7 @@ export default function QuickSellScreen() {
           name: line.name,
         })),
         reason: "Sale",
+        paymentMethod,
         occurredAt: sale.occurredAt,
       });
       clear();
@@ -593,12 +597,14 @@ export default function QuickSellScreen() {
       setTotalDrafts({});
       setStockErrorItemId(null);
       setReviewVisible(false);
+      setPaymentMethod(DEFAULT_PAYMENT_METHOD);
       showToast("Sale saved offline", "It will sync when your connection returns.");
     };
     try {
-      const { error } = await supabase.rpc("record_sale_cart_v2", {
+      const { error } = await supabase.rpc("record_sale_cart_v3", {
         p_client_id: sale.id,
         p_lines: saleLines,
+        p_payment_method: paymentMethod,
         p_reason: "Sale",
         p_occurred_at: sale.occurredAt,
         p_offline: false,
@@ -618,6 +624,7 @@ export default function QuickSellScreen() {
       setTotalDrafts({});
       setStockErrorItemId(null);
       setReviewVisible(false);
+      setPaymentMethod(DEFAULT_PAYMENT_METHOD);
       showToast("Sale recorded");
       await fetchTrackedItems();
       if (businessId) void fetchTodayRecords(businessId).catch(() => {});
@@ -639,7 +646,7 @@ export default function QuickSellScreen() {
       submittingRef.current = false;
       setSubmitting(false);
     }
-  }, [businessId, user, cartItems, priceDrafts, handleStockError, clear, fetchTrackedItems]);
+  }, [businessId, user, cartItems, priceDrafts, paymentMethod, handleStockError, clear, fetchTrackedItems]);
 
   const cartById = useMemo(
     () => new Map(cartItems.map((line) => [line.itemId, line])),
@@ -1030,6 +1037,11 @@ export default function QuickSellScreen() {
                   </Text>
                 </TouchableOpacity>
               ) : null}
+              <PaymentMethodPicker
+                value={paymentMethod}
+                onChange={setPaymentMethod}
+                disabled={submitting}
+              />
               <TouchableOpacity
                 style={[
                   styles.completeSaleButton,

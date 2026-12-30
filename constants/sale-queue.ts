@@ -1,6 +1,7 @@
 import * as SQLite from "expo-sqlite";
 import { isNetworkError } from "./network-error";
 import { getUnsyncedOutboxCountForUser } from "./outbox";
+import { DEFAULT_PAYMENT_METHOD, type PaymentMethod } from "./payment-methods";
 import { supabase } from "./supabase";
 
 export type QueuedLine = {
@@ -16,6 +17,7 @@ export type QueuedSale = {
   userId: string;
   lines: QueuedLine[];
   reason: string;
+  paymentMethod?: PaymentMethod;
   occurredAt: string; // ISO time the sale was made on the phone
   status: "pending" | "needs_attention";
   error: string | null;
@@ -75,13 +77,18 @@ function notify() {
 }
 
 function toSale(row: Row): QueuedSale {
-  const payload = JSON.parse(row.payload) as { lines: QueuedLine[]; reason?: string };
+  const payload = JSON.parse(row.payload) as {
+    lines: QueuedLine[];
+    reason?: string;
+    paymentMethod?: PaymentMethod;
+  };
   return {
     id: row.id,
     businessId: row.business_id,
     userId: row.user_id,
     lines: payload.lines,
     reason: payload.reason ?? "Sale",
+    paymentMethod: payload.paymentMethod ?? DEFAULT_PAYMENT_METHOD,
     occurredAt: row.occurred_at,
     status: row.status === "needs_attention" ? "needs_attention" : "pending",
     error: row.error,
@@ -95,6 +102,7 @@ export async function enqueueSale(sale: {
   userId: string;
   lines: QueuedLine[];
   reason?: string;
+  paymentMethod?: PaymentMethod;
   occurredAt?: string;
 }): Promise<void> {
   const db = await getDb();
@@ -106,7 +114,11 @@ export async function enqueueSale(sale: {
       sale.id,
       sale.businessId,
       sale.userId,
-      JSON.stringify({ lines: sale.lines, reason: sale.reason ?? "Sale" }),
+      JSON.stringify({
+        lines: sale.lines,
+        reason: sale.reason ?? "Sale",
+        paymentMethod: sale.paymentMethod ?? DEFAULT_PAYMENT_METHOD,
+      }),
       sale.occurredAt ?? new Date().toISOString(),
       Date.now(),
     ],
@@ -207,7 +219,7 @@ export function syncQueuedSales(
     for (const sale of sales) {
       if (sale.status !== "pending") continue;
       try {
-        const { error } = await supabase.rpc("record_sale_cart_v2", {
+        const { error } = await supabase.rpc("record_sale_cart_v3", {
             p_client_id: sale.id,
             p_lines: sale.lines.map((line) => ({
                 catalogue_item_id: line.catalogue_item_id,
@@ -215,6 +227,7 @@ export function syncQueuedSales(
                 unit_price: line.unit_price,
                 name: line.name,
             })),
+            p_payment_method: sale.paymentMethod ?? DEFAULT_PAYMENT_METHOD,
             p_reason: sale.reason,
             p_occurred_at: sale.occurredAt,
             p_offline: true,

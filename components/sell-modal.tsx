@@ -11,9 +11,11 @@ import {
 } from "react-native";
 import { CURRENCIES, formatCurrency } from "../constants/currency";
 import { friendlyError, isNetworkError } from "../constants/network-error";
+import { DEFAULT_PAYMENT_METHOD, type PaymentMethod } from "../constants/payment-methods";
 import { supabase } from "../constants/supabase";
 import { useTheme } from "../context/theme-context";
 import { showFeedback } from "./app-feedback";
+import PaymentMethodPicker from "./payment-method-picker";
 
 export type SellModalItem = {
   id: string;
@@ -65,6 +67,7 @@ export default function SellModal({
 
   const [saleDraft, setSaleDraft] = useState<SaleDraft | null>(null);
   const [loading, setLoading] = useState(false);
+  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>(DEFAULT_PAYMENT_METHOD);
 
   const quantity =
     saleDraft && saleDraft.itemId === item?.id
@@ -146,6 +149,7 @@ export default function SellModal({
   const handleClose = () => {
     setSaleDraft(null);
     setLoading(false);
+    setPaymentMethod(DEFAULT_PAYMENT_METHOD);
     onClose();
   };
 
@@ -183,11 +187,12 @@ export default function SellModal({
     setLoading(true);
     try {
       const { data, error } = await supabase.rpc(
-        "record_sale",
+        "record_sale_pm",
         {
           p_catalogue_item_id: item.id,
           p_quantity: parsedQty,
           p_unit_price: parsedPrice,
+          p_payment_method: paymentMethod,
           p_reason: "Sale",
         },
       );
@@ -322,6 +327,14 @@ export default function SellModal({
                 currency,
               )}
             </Text>
+          ) : null}
+
+          {mode === "sale" ? (
+            <PaymentMethodPicker
+              value={paymentMethod}
+              onChange={setPaymentMethod}
+              disabled={loading}
+            />
           ) : null}
 
           <TouchableOpacity
